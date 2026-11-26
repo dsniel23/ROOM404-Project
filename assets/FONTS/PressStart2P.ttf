@@ -1,0 +1,5 @@
+page.fonts = {
+    "Pixel": "/fonts/PressStart2P.ttf"
+    "Pixelito": "fonts/VT323.ttf"
+    "Pi": "fonts/Creepster.ttf"
+}
