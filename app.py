@@ -40,9 +40,9 @@ def main(page: ft.Page):
 
     habitaciones = {
     1: ("HABITACIÓN 01", "Despertar.jpg"),
-    2: ("EL PASILLO", "pasillo.jpg"),
-    3: ("LA OFICINA", "oficina.jpg"),
-    4: ("EL LABORATORIO", "laboratorio.jpg"),
+    2: ("EL PASILLO", "Pasillo.jpg"),
+    3: ("LA OFICINA", "Oficina.jpg"),
+    4: ("EL LABORATORIO", "Laboratorio.jpg"),
     5: ("LA HABITACIÓN IMPOSIBLE", "imposible.jpg"),
     6: ("EL ARCHIVO", "archivo.jpg"),
     7: ("CONTROL CENTRAL", "control.jpg"),
@@ -51,9 +51,9 @@ def main(page: ft.Page):
 
     detalles = {
     "escritorio": "Escritorio.jpg",
-    "computadora": "computadora.jpg",
-    "telefono": "telefono.jpg",
-    "documentos": "documentos.jpg",
+    "computadora": "Computadora.jpg",
+    "telefono": "Telefono.jpg",
+    "documentos": "Documentos.jpg",
     "panel": "panel.jpg",
     "espejo": "espejo.jpg",
     "archivador": "archivador.jpg",
@@ -66,7 +66,7 @@ def main(page: ft.Page):
 
     def estilo_boton():
         return ft.ButtonStyle(
-            bgcolor="#65428C",
+            bgcolor="#64428C00",
             color="#FFFFFF"
         )
 
@@ -587,7 +587,7 @@ def main(page: ft.Page):
         zonas = {
 
             1: [
-                ("escritorio", 100, 230, 130, 100),
+                ("escritorio", 685, 395, 150, 25),
                 ("computadora", 280, 130, 120, 100),
                 ("puerta1", 650, 120, 100, 220)
             ],
