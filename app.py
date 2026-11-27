@@ -66,7 +66,7 @@ def main(page: ft.Page):
 
     def estilo_boton():
         return ft.ButtonStyle(
-            bgcolor="#64428C00",
+            bgcolor="#64428CFF",
             color="#FFFFFF"
         )
 
