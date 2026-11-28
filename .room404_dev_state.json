@@ -1,0 +1,24 @@
+{
+  "vista_actual": "menu",
+  "escena": 8,
+  "mensaje": "El sistema revela la última habitación...",
+  "partida_iniciada": true,
+  "inventario": [
+    "Llave",
+    "Grabación",
+    "Tarjeta de acceso",
+    "Fragmento",
+    "Nota con código 333"
+  ],
+  "progreso": {
+    "llave": true,
+    "cinta": true,
+    "tarjeta": true,
+    "fragmento": true,
+    "codigo_archivo": true
+  },
+  "detalle_objeto_actual": "monitor",
+  "detalle_texto_actual": "Los monitores muestran imágenes tuyas antes de despertar. Tú también eras parte del experimento.",
+  "final_texto_actual": "Logras salir del edificio, pero al mirar atrás, la puerta sigue teniendo el número 404.",
+  "final_imagen_actual": "FinalEscapar.jpg"
+}

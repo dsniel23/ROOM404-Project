@@ -1,5 +1,7 @@
 
 import flet as ft
+import json
+from pathlib import Path
 
 
 def main(page: ft.Page):
@@ -18,9 +20,53 @@ def main(page: ft.Page):
     page.window.height = 700
 
     # =====================================
+    # PERSONALIZACIÓN
+    # =====================================
+
+    # Añade FuenteRoom404.ttf dentro de assets para usar tu fuente personalizada.
+    # Si prefieres una fuente del sistema, cambia FUENTE por "Arial".
+    FUENTE = "Orbitron"
+    page.fonts = {
+        "Orbitron": "Orbitron-Regular.ttf",
+        "ShareTechMono": "ShareTechMono-Regular.ttf",
+        "BebasNeue": "BebasNeue-Regular.ttf"
+        }
+    page.theme = ft.Theme(font_family=FUENTE)
+
+    COLOR_TEXTO = "#F2E9E7"
+    COLOR_PRINCIPAL = "#D45B52"
+    COLOR_BOTONES = "#713B42"
+    COLOR_PANEL = "#DD211719"
+
+    # False = zonas invisibles. True = muestra las zonas para ajustar posiciones.
+    MOSTRAR_ZONAS = False
+    COLOR_ZONAS = "#554A2870"
+    COLOR_BORDE_ZONAS = "#B58AFF"
+
+    # Resolución de referencia usada para ubicar los objetos en los fondos.
+    ANCHO_REFERENCIA = 1400
+    ALTO_REFERENCIA = 700
+
+    # Coloca estas tres imágenes dentro de assets.
+    FONDOS_FINALES = {
+        "escapar": "FinalEscapar.jpg",
+        "reemplazar": "FinalReemplazar.jpg",
+        "verdad": "FinalVerdad.jpg"
+    }
+
+    # =====================================
     # VARIABLES
     # =====================================
 
+    # Estado de desarrollo: permite recuperar la misma pantalla cuando Flet
+    # reinicia la app al detectar cambios en el código.
+    ARCHIVO_ESTADO = Path(__file__).resolve().parent / ".room404_dev_state.json"
+
+    vista_actual = "menu"
+    detalle_objeto_actual = None
+    detalle_texto_actual = ""
+    final_texto_actual = ""
+    final_imagen_actual = ""
     escena = 1
     mensaje = "Despiertas en una habitación desconocida..."
     partida_iniciada = False
@@ -34,6 +80,56 @@ def main(page: ft.Page):
         "codigo_archivo": False
     }
 
+    def guardar_estado():
+        """Guarda el progreso y la pantalla actual para recuperarlos al recargar."""
+        estado = {
+            "vista_actual": vista_actual,
+            "escena": escena,
+            "mensaje": mensaje,
+            "partida_iniciada": partida_iniciada,
+            "inventario": inventario,
+            "progreso": progreso,
+            "detalle_objeto_actual": detalle_objeto_actual,
+            "detalle_texto_actual": detalle_texto_actual,
+            "final_texto_actual": final_texto_actual,
+            "final_imagen_actual": final_imagen_actual,
+        }
+        try:
+            ARCHIVO_ESTADO.write_text(
+                json.dumps(estado, ensure_ascii=False, indent=2),
+                encoding="utf-8"
+            )
+        except OSError as error:
+            print("[ROOM 404] No se pudo guardar el estado:", error)
+
+    def cargar_estado():
+        """Recupera el último estado guardado, si existe."""
+        nonlocal vista_actual, escena, mensaje, partida_iniciada
+        nonlocal inventario, progreso
+        nonlocal detalle_objeto_actual, detalle_texto_actual
+        nonlocal final_texto_actual, final_imagen_actual
+
+        if not ARCHIVO_ESTADO.exists():
+            return
+
+        try:
+            estado = json.loads(ARCHIVO_ESTADO.read_text(encoding="utf-8"))
+            vista_actual = estado.get("vista_actual", "menu")
+            escena = int(estado.get("escena", 1))
+            mensaje = estado.get("mensaje", mensaje)
+            partida_iniciada = bool(estado.get("partida_iniciada", False))
+            inventario = estado.get("inventario", [])
+            progreso_guardado = estado.get("progreso", {})
+            progreso.update(progreso_guardado)
+            detalle_objeto_actual = estado.get("detalle_objeto_actual")
+            detalle_texto_actual = estado.get("detalle_texto_actual", "")
+            final_texto_actual = estado.get("final_texto_actual", "")
+            final_imagen_actual = estado.get("final_imagen_actual", "")
+        except (OSError, json.JSONDecodeError, TypeError, ValueError) as error:
+            print("[ROOM 404] No se pudo recuperar el estado:", error)
+
+    cargar_estado()
+
     # =====================================
     # IMÁGENES
     # =====================================
@@ -43,10 +139,10 @@ def main(page: ft.Page):
     2: ("EL PASILLO", "Pasillo.jpg"),
     3: ("LA OFICINA", "Oficina.jpg"),
     4: ("EL LABORATORIO", "Laboratorio.jpg"),
-    5: ("LA HABITACIÓN IMPOSIBLE", "imposible.jpg"),
-    6: ("EL ARCHIVO", "archivo.jpg"),
-    7: ("CONTROL CENTRAL", "control.jpg"),
-    8: ("ROOM 404", "room404.jpg")
+    5: ("LA HABITACIÓN IMPOSIBLE", "Imposible.jpg"),
+    6: ("EL ARCHIVO", "Archivos.jpg"),
+    7: ("CONTROL CENTRAL", "Control.jpg"),
+    8: ("ROOM 404", "Room404.jpg")
 }
 
     detalles = {
@@ -54,10 +150,10 @@ def main(page: ft.Page):
     "computadora": "Computadora.jpg",
     "telefono": "Telefono.jpg",
     "documentos": "Documentos.jpg",
-    "panel": "panel.jpg",
-    "espejo": "espejo.jpg",
-    "archivador": "archivador.jpg",
-    "monitor": "monitor.jpg"
+    "panel": "Panel.jpg",
+    "espejo": "Espejo.jpg",
+    "archivador": "Archivador.jpg",
+    "monitor": "Monitor.jpg"
 }
 
     # =====================================
@@ -66,8 +162,15 @@ def main(page: ft.Page):
 
     def estilo_boton():
         return ft.ButtonStyle(
-            bgcolor="#64428CFF",
-            color="#FFFFFF"
+            bgcolor=COLOR_BOTONES,
+            color=COLOR_TEXTO,
+        )
+
+    # Estilo exclusivo del menú: fondo completamente transparente.
+    def estilo_boton_menu():
+        return ft.ButtonStyle(
+            bgcolor="#00000000",
+            color=COLOR_TEXTO
         )
 
     # =====================================
@@ -99,6 +202,9 @@ def main(page: ft.Page):
         mostrar_menu()
 
     def mostrar_menu(aviso=""):
+        nonlocal vista_actual
+        vista_actual = "menu"
+        guardar_estado()
 
         botones = ft.Column(
             controls=[
@@ -106,7 +212,7 @@ def main(page: ft.Page):
                     [
                         ft.Text(
                             aviso,
-                            color="#FFFFFF",
+                            color=COLOR_TEXTO,
                             size=14,
                             text_align=ft.TextAlign.CENTER
                         )
@@ -114,30 +220,30 @@ def main(page: ft.Page):
                 ),
 
                 ft.Button(
-                    "NUEVA PARTIDA",
-                    width=240,
-                    height=50,
+                    "",
+                    width=225,
+                    height=65,
                     on_click=nueva_partida,
-                    style=estilo_boton()
+                    style=estilo_boton_menu()
                 ),
 
                 ft.Button(
-                    "CONTINUAR",
-                    width=240,
-                    height=50,
+                    "",
+                    width=225,
+                    height=65,
                     on_click=continuar,
-                    style=estilo_boton()
+                    style=estilo_boton_menu()
                 ),
 
                 ft.Button(
-                    "SALIR",
-                    width=240,
-                    height=50,
+                    "",
+                    width=225,
+                    height=65,
                     on_click=lambda e: page.window.close(),
-                    style=estilo_boton()
+                    style=estilo_boton_menu()
                 )
             ],
-            spacing=12,
+            spacing=40,
             horizontal_alignment=ft.CrossAxisAlignment.CENTER,
             tight=True
         )
@@ -146,7 +252,7 @@ def main(page: ft.Page):
             ft.Container(
                 expand=True,
                 image=ft.DecorationImage(
-                    src="MenudeInicio.jpg",
+                    src="MenuInicio.jpg",
                     fit=ft.BoxFit.COVER
                 ),
                 ignore_interactions=True
@@ -194,47 +300,18 @@ def main(page: ft.Page):
         else:
             mostrar_menu("Todavía no has iniciado una partida.")
 
-    # =====================================
-    # OPCIONES
-    # =====================================
 
-    def opciones(e=None):
-
-        page.clean()
-
-        page.add(
-            ft.Container(
-                expand=True,
-                bgcolor="#100D18",
-                alignment=ft.Alignment.CENTER,
-                content=ft.Column(
-                    controls=[
-                        ft.Text(
-                            "OPCIONES",
-                            size=30,
-                            color="#B58AFF"
-                        ),
-
-                        ft.Button(
-                            "VOLVER",
-                            on_click=inicio,
-                            style=estilo_boton()
-                        )
-                    ],
-                    horizontal_alignment=ft.CrossAxisAlignment.CENTER,
-                    alignment=ft.MainAxisAlignment.CENTER,
-                    spacing=25
-                )
-            )
-        )
-
-        page.update()
 
     # =====================================
     # DETALLE DE OBJETOS
     # =====================================
 
     def mostrar_detalle(objeto, texto):
+        nonlocal vista_actual, detalle_objeto_actual, detalle_texto_actual
+        vista_actual = "detalle"
+        detalle_objeto_actual = objeto
+        detalle_texto_actual = texto
+        guardar_estado()
 
         imagen_objeto = detalles.get(objeto)
 
@@ -249,8 +326,9 @@ def main(page: ft.Page):
             ft.Text(
                 texto,
                 size=16,
-                color="#FFFFFF",
-                text_align=ft.TextAlign.CENTER
+                color=COLOR_TEXTO,
+                text_align=ft.TextAlign.CENTER,
+                font_family="ShareTechMono"
             )
         ]
 
@@ -287,14 +365,22 @@ def main(page: ft.Page):
 
         contenido.append(
             ft.Button(
-                "VOLVER A LA HABITACIÓN",
+                content=ft.Row(
+                    controls=[
+                        ft.Text(
+                            "VOLVER A LA HABITACIÓN",
+                            text_align=ft.TextAlign.CENTER,
+                            expand=True
+                        )
+                    ],
+                    alignment=ft.MainAxisAlignment.CENTER
+                ),
                 width=250,
                 height=45,
                 on_click=lambda e: mostrar_escena(),
                 style=estilo_boton()
             )
         )
-
         # FONDO FIJADO A LOS CUATRO BORDES DEL STACK
         fondo = ft.Container(
             left=0,
@@ -316,7 +402,7 @@ def main(page: ft.Page):
             content=ft.Text(
                 objeto.upper(),
                 size=26,
-                color="#FFFFFF",
+                color=COLOR_TEXTO,
                 weight=ft.FontWeight.BOLD,
                 text_align=ft.TextAlign.CENTER
             )
@@ -327,7 +413,7 @@ def main(page: ft.Page):
             right=20,
             bottom=25,
             padding=15,
-            bgcolor="#DD100D18",
+            bgcolor="#DD110D00",
             border_radius=12,
             content=ft.Column(
                 controls=contenido,
@@ -507,71 +593,94 @@ def main(page: ft.Page):
     # FINALES
     # =====================================
 
-    def final(texto):
+    def final(texto, imagen_fondo):
+        nonlocal vista_actual, final_texto_actual, final_imagen_actual
+        vista_actual = "final"
+        final_texto_actual = texto
+        final_imagen_actual = imagen_fondo
+        guardar_estado()
 
-        page.clean()
+        fondo = ft.Container(
+            expand=True,
+            image=ft.DecorationImage(
+                src=imagen_fondo,
+                fit=ft.BoxFit.COVER
+            ),
+            ignore_interactions=True
+        )
 
-        page.add(
-            ft.Container(
-                expand=True,
-                bgcolor="#100D18",
-                alignment=ft.Alignment.CENTER,
-                padding=30,
-                content=ft.Column(
-                    controls=[
-                        ft.Text(
-                            "FIN DEL EXPERIMENTO",
-                            size=27,
-                            color="#B58AFF",
-                            weight=ft.FontWeight.BOLD
-                        ),
-
-                        ft.Text(
-                            texto,
-                            size=17,
-                            color="#FFFFFF",
-                            text_align=ft.TextAlign.CENTER
-                        ),
-
-                        ft.Button(
-                            "VOLVER AL MENÚ",
-                            on_click=inicio,
-                            style=estilo_boton()
-                        )
-                    ],
-                    horizontal_alignment=ft.CrossAxisAlignment.CENTER,
-                    alignment=ft.MainAxisAlignment.CENTER,
-                    spacing=30
-                )
+        contenido_final = ft.Container(
+            left=20,
+            right=20,
+            top=0,
+            bottom=0,
+            alignment=ft.Alignment.CENTER,
+            padding=30,
+            content=ft.Column(
+                controls=[
+                    ft.Text(
+                        "FIN DEL EXPERIMENTO",
+                        size=27,
+                        color=COLOR_PRINCIPAL,
+                        weight=ft.FontWeight.BOLD,
+                        text_align=ft.TextAlign.CENTER,
+                        font_family="BebasNeue"
+                    ),
+                    ft.Text(
+                        texto,
+                        size=17,
+                        color=COLOR_TEXTO,
+                        text_align=ft.TextAlign.CENTER
+                    ),
+                    ft.Button(
+                        "VOLVER AL MENÚ",
+                        on_click=inicio,
+                        style=estilo_boton()
+                    )
+                ],
+                horizontal_alignment=ft.CrossAxisAlignment.CENTER,
+                alignment=ft.MainAxisAlignment.CENTER,
+                spacing=30,
+                tight=True
             )
         )
 
-        page.update()
+        mostrar_stack([fondo, contenido_final])
 
     # =====================================
     # ZONAS INTERACTIVAS
     # =====================================
 
-    def crear_zona(objeto, x, y, ancho, alto):
+    def crear_zona(objeto, x, y, ancho, alto, escala, desplazamiento_x, desplazamiento_y):
 
         def al_presionar(e):
             print("Objeto seleccionado:", objeto)
             interactuar(objeto)
 
+        izquierda = desplazamiento_x + (x * escala)
+        arriba = desplazamiento_y + (y * escala)
+
         return ft.Container(
-            left=x,
-            top=y,
-            width=ancho,
-            height=alto,
-            bgcolor="#554A2870",
-            border=ft.Border.all(2, "#B58AFF"),
+            left=izquierda,
+            top=arriba,
+            width=ancho * escala,
+            height=alto * escala,
+            bgcolor=COLOR_ZONAS if MOSTRAR_ZONAS else "#00000000",
+            border=(
+                ft.Border.all(2, COLOR_BORDE_ZONAS)
+                if MOSTRAR_ZONAS
+                else ft.Border.all(0, "#00000000")
+            ),
             border_radius=5,
             alignment=ft.Alignment.CENTER,
-            content=ft.Text(
-                objeto.upper(),
-                size=10,
-                color="#FFFFFF",
-                text_align=ft.TextAlign.CENTER
+            content=(
+                ft.Text(
+                    objeto.upper(),
+                    size=10,
+                    color=COLOR_TEXTO,
+                    text_align=ft.TextAlign.CENTER
+                )
+                if MOSTRAR_ZONAS else None
             ),
             on_click=al_presionar
         )
@@ -581,47 +690,84 @@ def main(page: ft.Page):
     # =====================================
 
     def mostrar_escena():
+        nonlocal vista_actual
+        vista_actual = "escena"
+        guardar_estado()
 
         nombre, imagen = habitaciones[escena]
 
-        zonas = {
+        # Escala y centra las zonas igual que el fondo (BoxFit.COVER).
+        ancho_ventana = page.width or 900
+        alto_ventana = page.height or 700
 
-            1: [
-                ("escritorio", 685, 395, 150, 25),
-                ("computadora", 280, 130, 120, 100),
-                ("puerta1", 650, 120, 100, 220)
-            ],
+        escala = max(
+            ancho_ventana / ANCHO_REFERENCIA,
+            alto_ventana / ALTO_REFERENCIA
+        )
+        imagen_ancho = ANCHO_REFERENCIA * escala
+        imagen_alto = ALTO_REFERENCIA * escala
+        desplazamiento_x = (ancho_ventana - imagen_ancho) / 2
+        desplazamiento_y = (alto_ventana - imagen_alto) / 2
 
-            2: [
-                ("telefono", 180, 230, 100, 100),
-                ("puerta2", 650, 100, 100, 230)
-            ],
+        zonas = { 
 
-            3: [
-                ("documentos", 250, 230, 150, 100),
-                ("puerta3", 650, 100, 100, 230)
-            ],
+            1: [ 
 
-            4: [
-                ("panel", 330, 140, 150, 150)
-            ],
+                ("escritorio", 680, 395, 150, 25), 
 
-            5: [
-                ("espejo", 300, 100, 180, 230),
-                ("puerta5", 650, 100, 100, 230)
-            ],
+                ("computadora", 785, 290, 90, 70), 
 
-            6: [
-                ("archivador", 250, 150, 180, 180),
-                ("puerta6", 650, 100, 100, 230)
-            ],
+                ("puerta1", 1050, 120, 250, 540) 
 
-            7: [
-                ("monitor", 250, 100, 200, 180)
-            ],
+            ], 
 
-            8: []
-        }
+            2: [ 
+
+                ("telefono", 1095, 430, 100, 100), 
+
+                ("puerta2", 650, 180, 55, 335) 
+
+            ],  
+
+            3: [ 
+
+                ("documentos", 650, 430, 150, 100), 
+
+                ("puerta3", 845, 130, 120, 290) 
+
+            ], 
+
+            4: [ 
+
+                ("panel", 85, 205, 165, 225) 
+
+            ], 
+
+            5: [ 
+
+                ("espejo", 1060, 90, 245, 375), 
+
+                ("puerta5", 845, 110, 145, 355) 
+
+            ], 
+
+            6: [ 
+
+                ("archivador", 625, 150, 310, 525), 
+
+                ("puerta6", 130, 75, 175, 330) 
+
+            ],  
+
+            7: [ 
+
+                ("monitor", 250, 225, 200, 180) 
+
+            ], 
+
+            8: [] 
+
+        } 
 
         elementos = [
 
@@ -645,7 +791,10 @@ def main(page: ft.Page):
                     x,
                     y,
                     ancho,
-                    alto
+                    alto,
+                    escala,
+                    desplazamiento_x,
+                    desplazamiento_y
                 )
             )
 
@@ -658,9 +807,10 @@ def main(page: ft.Page):
                 content=ft.Text(
                     nombre,
                     size=22,
-                    color="#FFFFFF",
+                    color=COLOR_TEXTO,
                     weight=ft.FontWeight.BOLD,
-                    text_align=ft.TextAlign.CENTER
+                    text_align=ft.TextAlign.CENTER,
+                    font_family="Orbitron"
                 )
             )
         )
@@ -715,17 +865,29 @@ def main(page: ft.Page):
                                 on_click=lambda e: final(
                                     "Logras salir del edificio, "
                                     "pero al mirar atrás, la puerta "
-                                    "sigue teniendo el número 404."
+                                    "sigue teniendo el número 404.",
+                                    FONDOS_FINALES["escapar"]
                                 ),
                                 style=estilo_boton()
                             ),
 
                             ft.Button(
-                                "REEMPLAZAR AL SUJETO",
+                                content=ft.Row(
+                                    controls=[
+                                        ft.Text(
+                                            "REEMPLAZAR AL SUJETO",
+                                            text_align=ft.TextAlign.CENTER,
+                                            expand=True
+                                        )
+                                    ],
+                                    alignment=ft.MainAxisAlignment.CENTER
+                                ),
                                 width=250,
+                                height=45,
                                 on_click=lambda e: final(
                                     "Decides quedarte y convertirte "
-                                    "en parte del experimento."
+                                    "en parte del experimento.",
+                                    FONDOS_FINALES["reemplazar"]
                                 ),
                                 style=estilo_boton()
                             ),
@@ -736,7 +898,8 @@ def main(page: ft.Page):
                                 on_click=lambda e: final(
                                     "Detienes el experimento, "
                                     "pero nunca descubres qué había "
-                                    "detrás de la habitación 404."
+                                    "detrás de la habitación 404.",
+                                    FONDOS_FINALES["verdad"]
                                 ),
                                 style=estilo_boton()
                             )
@@ -757,15 +920,16 @@ def main(page: ft.Page):
                     right=15,
                     bottom=15,
                     padding=12,
-                    bgcolor="#DD100D18",
+                    bgcolor=COLOR_PANEL,
                     border_radius=12,
                     content=ft.Column(
                         controls=[
                             ft.Text(
                                 mensaje,
                                 size=14,
-                                color="#FFFFFF",
-                                text_align=ft.TextAlign.CENTER
+                                color=COLOR_TEXTO,
+                                text_align=ft.TextAlign.CENTER,
+                                font_family="ShareTechMono"
                             ),
 
                             ft.Text(
@@ -774,8 +938,9 @@ def main(page: ft.Page):
                                     if inventario else "Vacío"
                                 ),
                                 size=11,
-                                color="#C9B5FF",
-                                text_align=ft.TextAlign.CENTER
+                                color=COLOR_PRINCIPAL,
+                                text_align=ft.TextAlign.CENTER,
+                                font_family="Orbitron"
                             ),
 
                             ft.Button(
@@ -794,11 +959,27 @@ def main(page: ft.Page):
         mostrar_stack(elementos)
 
     # =====================================
-    # INICIAR
+    # AJUSTAR OBJETOS AL REDIMENSIONAR
     # =====================================
 
-    inicio()
+    def al_redimensionar(e):
+        if vista_actual == "escena":
+            mostrar_escena()
+
+    page.on_resize = al_redimensionar
+
+    # =====================================
+    # INICIAR / RECUPERAR LA ÚLTIMA PANTALLA
+    # =====================================
+
+    if vista_actual == "escena" and partida_iniciada:
+        mostrar_escena()
+    elif vista_actual == "detalle" and detalle_objeto_actual:
+        mostrar_detalle(detalle_objeto_actual, detalle_texto_actual)
+    elif vista_actual == "final" and final_imagen_actual:
+        final(final_texto_actual, final_imagen_actual)
+    else:
+        inicio()
 
 
 ft.run(main, assets_dir="assets")
-
