@@ -1,5 +1,6 @@
 
 import flet as ft
+import flet_audio as fta
 import json
 from pathlib import Path
 
@@ -15,6 +16,45 @@ def main(page: ft.Page):
     page.padding = 0
     page.spacing = 0
     page.bgcolor = "#100D18"
+
+    # =====================================
+    # REPRODUCTORES DE AUDIO
+    # =====================================
+
+    musica = fta.Audio(
+        src="musica_ambiente.mp3",
+        autoplay=False,
+        volume=0.25,
+        release_mode=fta.ReleaseMode.LOOP
+    )
+
+    sonidos = {
+        "escritorio": fta.Audio(src="Escritorio.mp3", volume=0.8),
+        "computadora": fta.Audio(src="computadora.mp3", volume=0.8),
+        "telefono": fta.Audio(src="Telefono.mp3", volume=0.8),
+        "documentos": fta.Audio(src="Documento.mp3", volume=0.8),
+        "panel": fta.Audio(src="Panel.mp3", volume=0.8),
+        "espejo": fta.Audio(src="Espejo.mp3", volume=0.8),
+        "archivador": fta.Audio(src="Archivador.mp3", volume=0.8),
+        "monitor": fta.Audio(src="Monitor.mp3", volume=0.8),
+        "puerta1": fta.Audio(src="Puerta.mp3", volume=0.8),
+        "puerta2": fta.Audio(src="Puerta.mp3", volume=0.8),
+        "puerta3": fta.Audio(src="Puerta.mp3", volume=0.8),
+        "puerta5": fta.Audio(src="Puerta.mp3", volume=0.8),
+        "puerta6": fta.Audio(src="Puerta.mp3", volume=0.8)
+    }
+
+    async def iniciar_musica():
+        nonlocal musica_iniciada
+
+        if not musica_iniciada:
+            await musica.play()
+            musica_iniciada = True
+
+    page.services.append(musica)
+
+    for reproductor in sonidos.values():
+        page.services.append(reproductor)
 
     page.window.width = 900
     page.window.height = 700
@@ -71,6 +111,7 @@ def main(page: ft.Page):
     mensaje = "Despiertas en una habitación desconocida..."
     partida_iniciada = False
     inventario = []
+    musica_iniciada = False
 
     progreso = {
         "llave": False,
@@ -269,7 +310,8 @@ def main(page: ft.Page):
     # NUEVA PARTIDA
     # =====================================
 
-    def nueva_partida(e=None):
+    
+    async def nueva_partida(e=None):
 
         nonlocal escena, mensaje, partida_iniciada
         nonlocal inventario, progreso
@@ -289,14 +331,27 @@ def main(page: ft.Page):
 
         mostrar_escena()
 
+        try:
+            await iniciar_musica()
+        except Exception as error:
+            print("Error al iniciar la música:", error)
+
+
     # =====================================
     # CONTINUAR
     # =====================================
 
-    def continuar(e=None):
+    
+    async def continuar(e=None):
 
         if partida_iniciada:
             mostrar_escena()
+
+            try:
+                await iniciar_musica()
+            except Exception as error:
+                print("Error al iniciar la música:", error)
+
         else:
             mostrar_menu("Todavía no has iniciado una partida.")
 
@@ -653,8 +708,22 @@ def main(page: ft.Page):
 
     def crear_zona(objeto, x, y, ancho, alto, escala, desplazamiento_x, desplazamiento_y):
 
-        def al_presionar(e):
+        async def al_presionar(e):
             print("Objeto seleccionado:", objeto)
+
+            try:
+                await iniciar_musica()
+            except Exception as error:
+                print("Error con la música:", error)
+
+            reproductor = sonidos.get(objeto)
+
+            if reproductor:
+                try:
+                    await reproductor.play()
+                except Exception as error:
+                    print("Error con el sonido del objeto:", error)
+
             interactuar(objeto)
 
         izquierda = desplazamiento_x + (x * escala)
