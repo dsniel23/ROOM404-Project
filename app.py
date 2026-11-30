@@ -284,7 +284,7 @@ def main(page: ft.Page):
                     style=estilo_boton_menu()
                 )
             ],
-            spacing=40,
+            spacing=50,
             horizontal_alignment=ft.CrossAxisAlignment.CENTER,
             tight=True
         )
@@ -302,7 +302,7 @@ def main(page: ft.Page):
         ft.Container(
             expand=True,
             alignment=ft.Alignment.BOTTOM_CENTER,
-            padding=ft.Padding.only(bottom=45),
+            padding=ft.Padding.only(bottom=55),
             content=botones
         )
     ])

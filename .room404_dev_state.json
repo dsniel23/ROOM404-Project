@@ -17,8 +17,8 @@
     "fragmento": true,
     "codigo_archivo": true
   },
-  "detalle_objeto_actual": "monitor",
-  "detalle_texto_actual": "Los monitores muestran imágenes tuyas antes de despertar. Tú también eras parte del experimento.",
-  "final_texto_actual": "Detienes el experimento, pero nunca descubres qué había detrás de la habitación 404.",
-  "final_imagen_actual": "FinalVerdad.jpg"
+  "detalle_objeto_actual": "archivador",
+  "detalle_texto_actual": "Encuentras una nota que dice: EL NÚMERO ES 333.",
+  "final_texto_actual": "Decides quedarte y convertirte en parte del experimento.",
+  "final_imagen_actual": "FinalReemplazar.jpg"
 }
